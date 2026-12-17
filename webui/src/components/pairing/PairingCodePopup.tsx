@@ -99,7 +99,7 @@ export function PairingCodePopup({
       aria-live="polite"
       aria-label={t("app.pairing.title", { defaultValue: "Pair a chat user" })}
       className={cn(
-        "fixed right-4 top-[calc(3.75rem+env(safe-area-inset-top))] z-[70]",
+        "fixed end-4 top-[calc(3.75rem+env(safe-area-inset-top))] z-40",
         "w-[min(calc(100vw-2rem),24rem)] rounded-modal",
         floatingSurfaceElevationClassName,
         "p-4",
@@ -137,7 +137,7 @@ export function PairingCodePopup({
                 type="button"
                 aria-label={snoozeLabel}
                 onClick={() => onDismiss(displayRequest)}
-                className="rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                className="icon-action rounded-full p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
               >
                 <X className="h-4 w-4" aria-hidden />
               </button>
