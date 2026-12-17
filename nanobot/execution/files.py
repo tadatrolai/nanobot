@@ -614,7 +614,10 @@ class WorkspaceFiles:
                 parent = pending.pop()
                 try:
                     for entry in tree.entries(parent):
-                        if entry.name in ignored:
+                        # The ignore list names noise DIRECTORIES (#7396): a
+                        # regular file that happens to be called build or dist
+                        # is real content and stays in the listing.
+                        if entry.name in ignored and entry.is_directory:
                             continue
                         child = parent / entry.name
                         if recursive and entry.is_directory and not entry.is_directory_link:

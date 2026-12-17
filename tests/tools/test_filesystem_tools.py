@@ -1,4 +1,5 @@
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -434,6 +435,34 @@ class TestListDirTool:
         assert "Error" in not_found
         assert "not found" in not_found
         assert await tool.execute() == "Error listing directory: Unknown path"
+
+    @pytest.mark.asyncio
+    async def test_list_dir_lists_regular_files_named_like_noise_dirs(self, tool, tmp_path):
+        # #7396 — the ignore list names noise DIRECTORIES: a regular file that
+        # happens to be called build or dist is real content, not noise, and
+        # must appear in both listing modes.
+        for name in ("build", "dist", "node_modules"):
+            (tmp_path / name).write_text("real content", encoding="utf-8")
+            plain = await tool.execute(path=str(tmp_path))
+            assert f"📄 {name}" in plain, (name, plain)
+            deep = tmp_path / f"nested_{name}"
+            deep.mkdir()
+            (deep / name).write_text("real content", encoding="utf-8")
+            recursive = await tool.execute(path=str(deep), recursive=True)
+            assert name in recursive.replace("\\", "/").splitlines(), recursive
+            (tmp_path / name).unlink()
+            shutil.rmtree(deep)
+
+        # The directory behavior the ignore list exists for is untouched.
+        noise = tmp_path / "build"
+        noise.mkdir()
+        (noise / "artifact.bin").write_text("binary artifact", encoding="utf-8")
+        listing = await tool.execute(path=str(tmp_path))
+        assert "build" not in listing
+        deep_listing = await tool.execute(path=str(tmp_path), recursive=True)
+        assert "build/" not in deep_listing.replace("\\", "/")
+        assert "artifact" not in deep_listing
+
 
 
 class TestWorkspaceRestriction:
