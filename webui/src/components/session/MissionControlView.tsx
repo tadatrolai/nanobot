@@ -1072,6 +1072,7 @@ function GroupSessionRow({
   onDissolve?: () => void;
 }) {
   const { t } = useTranslation();
+  const suppressMenuCloseFocusRef = useRef(false);
   const paneCountLabel = t("workbench.paneCount", { count: group.panes.length });
   return (
     <li>
@@ -1108,7 +1109,7 @@ function GroupSessionRow({
           </span>
           {onDetachPane || onRename || onDissolve ? (
             <div className="flex items-center transition-opacity duration-150 media-hover:pointer-events-none media-hover:absolute media-hover:right-0 media-hover:opacity-0 media-hover:group-hover:pointer-events-auto media-hover:group-hover:opacity-100 media-hover:group-focus-within:pointer-events-auto media-hover:group-focus-within:opacity-100 media-hover:group-has-[[data-state=open]]:pointer-events-auto media-hover:group-has-[[data-state=open]]:opacity-100">
-              <DropdownMenu modal={false}>
+              <DropdownMenu modal={false} onOpenChange={(open) => { if (open) suppressMenuCloseFocusRef.current = false; }}>
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
@@ -1118,7 +1119,16 @@ function GroupSessionRow({
                     <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56"
+                  onCloseAutoFocus={(event) => {
+                    if (suppressMenuCloseFocusRef.current) {
+                      suppressMenuCloseFocusRef.current = false;
+                      event.preventDefault();
+                    }
+                  }}
+                >
                   {onDetachPane && group.panes.length > 0 ? (
                     <>
                       {group.panes.map((pane) => (
@@ -1137,7 +1147,12 @@ function GroupSessionRow({
                     </>
                   ) : null}
                   {onRename ? (
-                    <DropdownMenuItem onSelect={onRename}>
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        suppressMenuCloseFocusRef.current = true;
+                        onRename();
+                      }}
+                    >
                       {t("chat.rename")}
                     </DropdownMenuItem>
                   ) : null}
@@ -1175,6 +1190,7 @@ function ProjectSection({
 }) {
   const { t } = useTranslation();
   const { project } = group;
+  const suppressMenuCloseFocusRef = useRef(false);
   const [visibleLimit, setVisibleLimit] = useState(40);
   const visibleSessions = group.openSessions.slice(0, visibleLimit);
   const remainingCount = Math.max(0, group.openSessions.length - visibleSessions.length);
@@ -1213,7 +1229,7 @@ function ProjectSection({
           >
             <ComposeIcon className="h-3.5 w-3.5" aria-hidden />
           </button>}
-          <DropdownMenu modal={false}>
+          <DropdownMenu modal={false} onOpenChange={(open) => { if (open) suppressMenuCloseFocusRef.current = false; }}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
@@ -1223,7 +1239,16 @@ function ProjectSection({
                 <MoreHorizontal className="h-3.5 w-3.5" aria-hidden />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-40">
+            <DropdownMenuContent
+              align="end"
+              className="w-40"
+              onCloseAutoFocus={(event) => {
+                if (suppressMenuCloseFocusRef.current) {
+                  suppressMenuCloseFocusRef.current = false;
+                  event.preventDefault();
+                }
+              }}
+            >
               <DropdownMenuItem onSelect={onOpenArchived}>
                 <Archive className="h-3.5 w-3.5" aria-hidden />
                 {t("chat.groups.archived")}
@@ -1231,7 +1256,12 @@ function ProjectSection({
               {!project.isGeneral && project.key ? (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={() => onRequestRenameProject(project.key!, project.name)}>
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      suppressMenuCloseFocusRef.current = true;
+                      onRequestRenameProject(project.key!, project.name);
+                    }}
+                  >
                     <Pencil className="h-3.5 w-3.5" aria-hidden />
                     {t("chat.rename")}
                   </DropdownMenuItem>
