@@ -161,13 +161,17 @@ class AnthropicProvider(LLMProvider):
             content = msg.get("content")
 
             if role == "system":
-                system = (
-                    cast(list[dict[str, Any]], content)
-                    if isinstance(content, list)
-                    else content
-                    if isinstance(content, str)
-                    else str(content or "")
-                )
+                # The first system message is the prompt freshly built for the
+                # current workspace; later ones (e.g. imported transcripts)
+                # must not replace it (#7520).
+                if not system:
+                    system = (
+                        cast(list[dict[str, Any]], content)
+                        if isinstance(content, list)
+                        else content
+                        if isinstance(content, str)
+                        else str(content or "")
+                    )
                 continue
 
             if role == "tool":
